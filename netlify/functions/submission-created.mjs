@@ -76,6 +76,8 @@ export default async function handler(request) {
 
     const email = clean(data.email || submission.email).toLowerCase();
     const name = clean(data.name || submission.name);
+    // Campo oculto "idioma" (pt-br | en): página de origem do cadastro. Opcional.
+    const idioma = clean(data.idioma);
 
     if (!email) {
       console.warn("Submission without email", {
@@ -136,6 +138,7 @@ export default async function handler(request) {
         lastName,
         name,
         formName,
+        ...(idioma ? { idioma } : {}),
       },
     };
 

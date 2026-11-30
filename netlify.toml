@@ -1,24 +1,34 @@
 [build]
-  command         = "bundle exec jekyll build"
-  publish         = "_site"
+  command = "npm run build"
+  publish = "dist"
 
 [build.environment]
-  RUBY_VERSION    = "3.3.0"
-  JEKYLL_ENV      = "production"
+  NODE_VERSION = "22"
 
-# Redireciona raiz para /consultoria/ caso queira a landing page como home
-# Descomente as linhas abaixo se quiser esse comportamento:
-# [[redirects]]
-#   from   = "/"
-#   to     = "/consultoria/"
-#   status = 301
+# Deploy previews e branch deploys recebem <meta name="robots" content="noindex"> no build
+# (variável CONTEXT do Netlify, ver src/components/SEO.astro). Produção é indexada normalmente.
+#
+# Formulários: Netlify Forms detecta os <form data-netlify> no HTML do build (hero-signup e
+# cta-signup, em / e /en/). A função netlify/functions/submission-created.mjs envia o lead ao Resend.
 
-# Headers de segurança e cache para assets estáticos
+# O site Jekyll tinha um /feed.xml (vazio: a consultoria não tem posts). Quem assinou vai para o feed do blog.
+[[redirects]]
+  from = "/feed.xml"
+  to = "https://felipebarbosa.me/feed.xml"
+  status = 301
+
+# Cache longo para os arquivos com hash do Astro; 1 dia para as imagens de compartilhamento
 [[headers]]
-  for = "/assets/*"
+  for = "/_astro/*"
   [headers.values]
     Cache-Control = "public, max-age=31536000, immutable"
 
+[[headers]]
+  for = "/og/*"
+  [headers.values]
+    Cache-Control = "public, max-age=86400"
+
+# Headers de segurança
 [[headers]]
   for = "/*"
   [headers.values]
@@ -27,4 +37,4 @@
     X-XSS-Protection          = "1; mode=block"
     Referrer-Policy           = "strict-origin-when-cross-origin"
     Strict-Transport-Security = "max-age=31536000; includeSubDomains"
-    Content-Security-Policy   = "default-src 'self'; script-src 'self' 'unsafe-inline' https://static.cloudflareinsights.com https://js.hs-scripts.com https://js.hs-analytics.net https://js.hsadspixel.net https://js.hscollectedforms.net https://js.usemessages.com https://js.hs-banner.com https://js.hsleadflows.net https://js.hsforms.net https://static.hsappstatic.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://static.hsappstatic.net; font-src 'self' https://fonts.gstatic.com; img-src 'self' https: data:; connect-src 'self' https://cloudflareinsights.com https://api.hubapi.com https://api.hubspot.com https://forms.hubspot.com https://forms.hscollectedforms.net https://track.hubspot.com https://cta-service-cms2.hubspot.com https://static.hsappstatic.net; frame-src https://app.hubspot.com https://hubspot-forms-public.s3.amazonaws.com; frame-ancestors 'none';"
+    Content-Security-Policy   = "default-src 'self'; script-src 'self' 'unsafe-inline' https://www.googletagmanager.com https://static.cloudflareinsights.com https://js.hs-scripts.com https://js.hs-analytics.net https://js.hsadspixel.net https://js.hscollectedforms.net https://js.usemessages.com https://js.hs-banner.com https://js.hsleadflows.net https://js.hsforms.net https://static.hsappstatic.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://static.hsappstatic.net; font-src 'self' https://fonts.gstatic.com; img-src 'self' https: data:; connect-src 'self' https://www.google-analytics.com https://region1.google-analytics.com https://analytics.google.com https://stats.g.doubleclick.net https://www.googletagmanager.com https://cloudflareinsights.com https://api.hubapi.com https://api.hubspot.com https://forms.hubspot.com https://forms.hscollectedforms.net https://track.hubspot.com https://cta-service-cms2.hubspot.com https://static.hsappstatic.net; frame-src https://app.hubspot.com https://hubspot-forms-public.s3.amazonaws.com; frame-ancestors 'none';"
