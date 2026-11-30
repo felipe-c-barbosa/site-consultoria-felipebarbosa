@@ -1,0 +1,23 @@
+---
+// Cards de serviço/mentoria (mesma marcação .service-card nas duas seções).
+import type { Card } from '../../i18n/content';
+import { icons } from '../../lib/icons';
+
+export interface Props { items: Card[]; class: string }
+const { items, class: className } = Astro.props;
+const ext = { target: '_blank', rel: 'noopener noreferrer' };
+---
+<div class={className}>
+  {items.map((card) => (
+    <div class="service-card">
+      <div class="service-icon">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true" set:html={icons[card.icon]} />
+      </div>
+      <h3>{card.href ? <a href={card.href} {...ext}>{card.title}</a> : card.title}</h3>
+      <p>{card.text}</p>
+      <ul class="service-list">
+        {card.items.map((item) => <li>{item.href ? <a href={item.href} {...ext}>{item.label}</a> : item.label}</li>)}
+      </ul>
+    </div>
+  ))}
+</div>

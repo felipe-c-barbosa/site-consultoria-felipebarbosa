@@ -1,10 +1,16 @@
-<!--
-  Footer compartilhado (pt-br) — Felipe Barbosa
-  Fonte canônica: blog-to-netlify/src/components/SharedFooter.astro
-  (antes baixado no build de blog-to-netlify/_includes/shared-footer.html, que deixou de existir
-  na migração do blog para Astro). Ao mudar o footer no blog, replicar aqui.
--->
-<style>
+---
+// Footer: cópia do SharedFooter.astro do blog (felipe-c-barbosa/blog-to-netlify,
+// src/components/SharedFooter.astro) — mesma estrutura, classes sf-* e CSS. Não é sincronizado
+// automaticamente: ao mudar o footer no blog, replicar aqui.
+// Diferença: os links da coluna "Consultoria" apontam para as seções desta página no idioma atual.
+import { homePath, t, type Lang } from '../i18n/ui';
+
+export interface Props { lang: Lang }
+const { lang } = Astro.props;
+const text = t(lang).footer;
+const here = homePath[lang];
+---
+<style is:global>
   .shared-footer {
     background: #150140;
     clear: both;
@@ -117,8 +123,8 @@
     <div class="sf-inner">
 
       <div class="sf-brand">
-        <a href="https://felipebarbosa.me" class="sf-logo">Felipe Barbosa</a>
-        <p class="sf-tagline">Especialista em Marketing de Produto para empresas B2B e SaaS que querem crescer com estratégia e sem achismos.</p>
+        <a href={text.home} class="sf-logo">Felipe Barbosa</a>
+        <p class="sf-tagline">{text.tagline}</p>
         <div class="sf-social">
           <a href="https://www.linkedin.com/in/felipecardosobarbosa/" target="_blank" rel="noopener" class="sf-social-link" aria-label="LinkedIn">
             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor">
@@ -132,26 +138,26 @@
         <h4 aria-level="2">Blog</h4>
         <ul class="sf-links">
           <li><a href="https://felipebarbosa.me/marketing/">Marketing</a></li>
-          <li><a href="https://felipebarbosa.me/produto/">Produto</a></li>
+          <li><a href="https://felipebarbosa.me/produto/">{text.product}</a></li>
           <li><a href="https://felipebarbosa.me/business/">Business</a></li>
-          <li><a href="https://felipebarbosa.me/livros-para-profissionais/">Livros Profissionais</a></li>
-          <li><a href="https://felipebarbosa.me">Ver todos os posts →</a></li>
+          <li><a href="https://felipebarbosa.me/livros-para-profissionais/">{text.books}</a></li>
+          <li><a href={text.home}>{text.allPosts}</a></li>
         </ul>
       </div>
 
       <div class="sf-col">
-        <h4 aria-level="2">Consultoria</h4>
+        <h4 aria-level="2">{text.consulting}</h4>
         <ul class="sf-links">
-          <li><a href="https://consultoria.felipebarbosa.me/#servicos">Serviços</a></li>
-          <li><a href="https://consultoria.felipebarbosa.me/#mentoria">Mentoria</a></li>
-          <li><a href="https://consultoria.felipebarbosa.me/#sobre">Sobre Mim</a></li>
-          <li><a href="https://consultoria.felipebarbosa.me/#contato">Contato</a></li>
-          <li><a href="https://consultoria.felipebarbosa.me">Ir para Consultoria →</a></li>
+          <li><a href={`${here}#servicos`}>{text.services}</a></li>
+          <li><a href={`${here}#mentoria`}>{text.mentoring}</a></li>
+          <li><a href={`${here}#sobre`}>{text.aboutMe}</a></li>
+          <li><a href={`${here}#contato`}>{text.contact}</a></li>
+          <li><a href={here}>{text.goConsulting}</a></li>
         </ul>
       </div>
 
       <div class="sf-col">
-        <h4 aria-level="2">Contato</h4>
+        <h4 aria-level="2">{text.contact}</h4>
         <ul class="sf-links">
           <li>felipe [at] felipebarbosa.me</li>
           <li><a href="https://www.linkedin.com/in/felipecardosobarbosa/" target="_blank" rel="noopener">LinkedIn</a></li>
@@ -164,13 +170,13 @@
 
     <div class="sf-bottom">
       <p class="sf-copy">
-        &copy; <span id="sfFooterYear"></span> Felipe Barbosa. Todos os direitos reservados.
+        &copy; <span id="sfFooterYear"></span> Felipe Barbosa. {text.rights}
       </p>
     </div>
   </div>
 </footer>
 
-<script>
+<script is:inline>
   (function() {
     var el = document.getElementById('sfFooterYear');
     if (el) el.textContent = new Date().getFullYear();

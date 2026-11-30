@@ -1,0 +1,36 @@
+---
+import SignupForm from './SignupForm.astro';
+import { content } from '../../i18n/content';
+import type { Lang } from '../../i18n/ui';
+
+export interface Props { lang: Lang }
+const { lang } = Astro.props;
+const c = content[lang];
+---
+<section class="hero" id="hero">
+  <div class="hero-bg"></div>
+  <div class="hero-overlay"></div>
+
+  <div class="hero-inner">
+    <div class="hero-content">
+      <span class="hero-eyebrow">{c.hero.eyebrow}</span>
+      <h1 class="hero-title">
+        {c.hero.title}<br />
+        <em>{c.hero.titleEm}</em>
+      </h1>
+      <p class="hero-subtitle">{c.hero.subtitle}</p>
+      <div class="hero-actions">
+        <a href="#servicos" class="btn btn-gold" data-track="hero_services">{c.hero.ctaPrimary}</a>
+        <a href="#sobre" class="btn btn-outline" data-track="hero_about">{c.hero.ctaSecondary}</a>
+      </div>
+    </div>
+
+    <div id="cadastro">
+      <div class="hero-form-card">
+        <h3>{c.heroForm.title}</h3>
+        <p>{c.heroForm.text}</p>
+        <SignupForm lang={lang} variant="hero" />
+      </div>
+    </div>
+  </div>
+</section>

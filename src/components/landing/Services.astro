@@ -1,0 +1,18 @@
+---
+import CardGrid from './CardGrid.astro';
+import { content } from '../../i18n/content';
+import type { Lang } from '../../i18n/ui';
+
+export interface Props { lang: Lang }
+const c = content[Astro.props.lang].services;
+---
+<section class="section services" id="servicos">
+  <div class="container">
+    <div class="services-header">
+      <span class="section-label">{c.label}</span>
+      <h2 class="section-title">{c.title}</h2>
+      <p class="section-subtitle">{c.subtitle}</p>
+    </div>
+    <CardGrid items={c.items} class="services-grid" />
+  </div>
+</section>

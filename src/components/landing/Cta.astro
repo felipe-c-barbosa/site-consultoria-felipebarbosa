@@ -1,0 +1,18 @@
+---
+import SignupForm from './SignupForm.astro';
+import { content } from '../../i18n/content';
+import type { Lang } from '../../i18n/ui';
+
+export interface Props { lang: Lang }
+const { lang } = Astro.props;
+const c = content[lang].cta;
+---
+<section class="cta-banner" id="contato">
+  <div class="cta-inner">
+    <span class="section-label">{c.label}</span>
+    <h2 class="section-title">{c.title}</h2>
+    <p class="section-subtitle">{c.subtitle}</p>
+    <SignupForm lang={lang} variant="cta" />
+    <p class="cta-privacy">{c.privacy}</p>
+  </div>
+</section>

@@ -1,0 +1,180 @@
+---
+// Formulários de cadastro (Netlify Forms → função submission-created → Resend; a HubSpot também coleta).
+// ATENÇÃO: os nomes dos forms (hero-signup, cta-signup) e dos campos (name, email) são lidos pela
+// função netlify/functions/submission-created.mjs. Não renomear sem atualizar a função.
+// PT e EN usam o mesmo form e os mesmos campos; o campo oculto "idioma" diz de qual página veio
+// (mesmo padrão do ContactForm.astro do blog). A Netlify detecta os forms no HTML do build.
+import { t, type Lang } from '../../i18n/ui';
+import { content } from '../../i18n/content';
+
+export interface Props { lang: Lang; variant: 'hero' | 'cta' }
+const { lang, variant } = Astro.props;
+const s = t(lang);
+const c = content[lang];
+const formName = variant === 'hero' ? 'hero-signup' : 'cta-signup';
+const messages = {
+  'data-lang': lang,
+  'data-sending': s.sending,
+  'data-err-name': s.errName,
+  'data-err-email': s.errEmail,
+  'data-err-email-invalid': s.errEmailInvalid,
+  'data-err-submit': s.errSubmit,
+  'data-success-title': s.successTitle,
+  'data-success-text': s.successText,
+  'data-success-back': s.successBack,
+};
+---
+{variant === 'hero' ? (
+  <form name={formName} method="POST" data-netlify="true" netlify-honeypot="bot-field" data-signup {...messages}>
+    <input type="hidden" name="form-name" value={formName} />
+    <input type="hidden" name="idioma" value={lang} />
+
+    <!-- Honeypot: campo oculto para bloquear bots -->
+    <p class="form-hp">
+      <label>{s.honeypot} <input name="bot-field" tabindex="-1" autocomplete="off" /></label>
+    </p>
+
+    <div class="form-group">
+      <label for="hero-name">{c.heroForm.nameLabel}</label>
+      <input type="text" id="hero-name" name="name" placeholder={c.heroForm.namePlaceholder} required />
+    </div>
+    <div class="form-group">
+      <label for="hero-email">{c.heroForm.emailLabel}</label>
+      <input type="email" id="hero-email" name="email" placeholder={c.heroForm.emailPlaceholder} required />
+    </div>
+
+    <button type="submit" class="btn btn-primary form-submit">{c.heroForm.submit}</button>
+    <p class="form-privacy">{c.heroForm.privacy}</p>
+  </form>
+) : (
+  <form class="cta-form" name={formName} method="POST" data-netlify="true" netlify-honeypot="bot-field" data-signup {...messages}>
+    <input type="hidden" name="form-name" value={formName} />
+    <input type="hidden" name="idioma" value={lang} />
+
+    <!-- Honeypot: campo oculto para bloquear bots -->
+    <p class="form-hp">
+      <label>{s.honeypot} <input name="bot-field" tabindex="-1" autocomplete="off" /></label>
+    </p>
+
+    <input type="text" name="name" placeholder={c.cta.namePlaceholder} required aria-label={c.cta.nameAria} />
+    <input type="email" name="email" placeholder={c.cta.emailPlaceholder} required aria-label={c.cta.emailAria} />
+
+    <button type="submit" class="btn btn-gold">{c.cta.submit}</button>
+  </form>
+)}
+
+<script>
+  // Validação e envio por fetch (mesmo fluxo do consultoria.html original): valida nome e e-mail,
+  // envia urlencoded para "/" (Netlify Forms) e troca o card pela mensagem de sucesso.
+  // Eventos: form_submit (envio aceito) e form_error (falha de rede), via window.track (GA4).
+  type Track = (name: string, params?: Record<string, unknown>) => void;
+  const track: Track = (name, params) => (window as any).track?.(name, params);
+
+  function validateField(form: HTMLFormElement, input: HTMLInputElement) {
+    const errorId = (input.id || input.name) + '-error';
+    let errorEl = input.parentElement?.querySelector<HTMLElement>(`.field-error[data-for="${input.name}"]`) ?? null;
+    const value = input.value.trim();
+    let message = '';
+    if (!value) message = input.type === 'email' ? form.dataset.errEmail! : form.dataset.errName!;
+    else if (input.type === 'email' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) message = form.dataset.errEmailInvalid!;
+
+    if (message) {
+      input.classList.add('input-error');
+      input.setAttribute('aria-invalid', 'true');
+      if (!errorEl) {
+        errorEl = document.createElement('span');
+        errorEl.className = 'field-error';
+        errorEl.id = errorId;
+        errorEl.dataset.for = input.name;
+        input.after(errorEl);
+      }
+      input.setAttribute('aria-describedby', errorId);
+      errorEl.textContent = message;
+      return false;
+    }
+    input.classList.remove('input-error');
+    input.removeAttribute('aria-invalid');
+    input.removeAttribute('aria-describedby');
+    errorEl?.remove();
+    return true;
+  }
+
+  function showSuccess(container: HTMLElement, savedHTML: string, form: HTMLFormElement) {
+    const d = form.dataset;
+    container.innerHTML = `
+      <div class="form-success" role="alert" aria-live="polite">
+        <div class="form-success-icon" aria-hidden="true">
+          <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" fill="none" viewBox="0 0 24 24" stroke-width="2.5">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/>
+          </svg>
+        </div>
+        <h3></h3>
+        <p></p>
+        <button class="btn btn-outline form-back-btn" type="button" style="margin-top:4px"></button>
+      </div>`;
+    container.querySelector('h3')!.textContent = d.successTitle ?? '';
+    container.querySelector('p')!.textContent = d.successText ?? '';
+    const back = container.querySelector<HTMLButtonElement>('.form-back-btn')!;
+    back.textContent = d.successBack ?? '';
+    back.addEventListener('click', () => {
+      container.innerHTML = savedHTML;
+      setupForms(container);
+    });
+  }
+
+  function setupForms(root: ParentNode = document) {
+    root.querySelectorAll<HTMLFormElement>('form[data-signup]').forEach((form) => {
+      const container = form.closest<HTMLElement>('.hero-form-card') ?? form.closest<HTMLElement>('.cta-inner');
+      const requiredInputs = Array.from(form.querySelectorAll<HTMLInputElement>('input[required]'));
+      const savedHTML = container ? container.innerHTML : '';
+
+      requiredInputs.forEach((input) => input.addEventListener('input', () => validateField(form, input)));
+
+      form.addEventListener('submit', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+
+        const allValid = requiredInputs.map((input) => validateField(form, input)).every(Boolean);
+        if (!allValid) {
+          form.querySelector<HTMLInputElement>('input.input-error')?.focus();
+          return;
+        }
+
+        const submitBtn = form.querySelector<HTMLButtonElement>('[type="submit"]');
+        const originalBtnText = submitBtn?.textContent ?? '';
+        if (submitBtn) {
+          submitBtn.disabled = true;
+          submitBtn.textContent = form.dataset.sending ?? '';
+        }
+        const formName = form.getAttribute('name') ?? '';
+
+        fetch('/', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+          body: new URLSearchParams(new FormData(form) as unknown as Record<string, string>).toString(),
+        })
+          .then(() => {
+            track('form_submit', { form: formName, lang: form.dataset.lang });
+            if (container && savedHTML) showSuccess(container, savedHTML, form);
+          })
+          .catch(() => {
+            track('form_error', { form: formName, lang: form.dataset.lang });
+            if (submitBtn) {
+              submitBtn.disabled = false;
+              submitBtn.textContent = originalBtnText;
+            }
+            let errEl = form.querySelector<HTMLElement>('.form-submit-error');
+            if (!errEl) {
+              errEl = document.createElement('p');
+              errEl.className = 'form-submit-error field-error';
+              errEl.setAttribute('role', 'alert');
+              form.appendChild(errEl);
+            }
+            errEl.textContent = form.dataset.errSubmit ?? '';
+          });
+      });
+    });
+  }
+
+  setupForms();
+</script>

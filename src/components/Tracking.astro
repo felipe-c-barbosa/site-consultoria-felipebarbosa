@@ -1,0 +1,20 @@
+---
+// GA4 (mesma propriedade do blog) carregado no <head>, assíncrono, como o Google recomenda.
+// window.track(nome, params) é o ponto único de eventos personalizados (mesmo contrato do blog):
+// componentes chamam só ele. Para incluir outra ferramenta no futuro, basta acrescentar a chamada aqui.
+// A HubSpot (pageviews, chat e coleta de formulários) fica em HubSpot.astro, no fim do <body>.
+import { site } from '../site.config';
+---
+<script is:inline async src={`https://www.googletagmanager.com/gtag/js?id=${site.ga4Id}`}></script>
+<script is:inline define:vars={{ ga4Id: site.ga4Id }}>
+	window.dataLayer = window.dataLayer || [];
+	function gtag() { dataLayer.push(arguments); }
+	window.gtag = gtag;
+	gtag('js', new Date());
+	gtag('config', ga4Id);
+
+	// Nomes de evento do GA4 aceitam só letras, números e "_"
+	window.track = function (name, params) {
+		gtag('event', String(name).replace(/[^A-Za-z0-9_]/g, '_'), params || {});
+	};
+</script>

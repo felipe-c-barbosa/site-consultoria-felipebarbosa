@@ -1,0 +1,151 @@
+---
+// Header no mesmo padrão do blog (felipe-c-barbosa/blog-to-netlify, src/components/Header.astro):
+// marca, menu, link para o outro site (aqui "Blog ↗", lá "Consultoria ↗"), PT/EN, robozinho do
+// felipeomatic.xyz, tema claro/escuro e menu hambúrguer. Sem a busca (página única).
+// Diferenças da consultoria: o menu são âncoras da própria página e há o botão "Quero conversar",
+// que abre o chat da HubSpot (#hs-chat-open).
+import { site } from '../site.config';
+import { homePath, t, type Lang } from '../i18n/ui';
+import FomPortal from './FomPortal.astro';
+
+export interface Props { lang: Lang }
+const { lang } = Astro.props;
+const s = t(lang);
+const menu = [
+  { href: '#sobre', label: s.nav.about },
+  { href: '#servicos', label: s.nav.services },
+  { href: '#mentoria', label: s.nav.mentoring },
+  { href: '#blog', label: s.nav.content },
+  { href: '#faq', label: s.nav.faq },
+  { href: '#contato', label: s.nav.contact },
+];
+const langLinks = [
+  { code: 'pt-br' as const, label: 'PT', href: homePath['pt-br'] },
+  { code: 'en' as const, label: 'EN', href: homePath.en },
+];
+const blogHref = site.blog[lang];
+---
+<header class="site-header" id="siteHeader">
+  <div class="wrap header-row">
+    <a class="brand" href={homePath[lang]} aria-label={s.homeAria}>
+      <img src={site.logo} alt="" width="30" height="30" />
+      <span>{site.title}</span>
+    </a>
+
+    <nav class="nav" aria-label={s.navMain}>
+      {menu.map((item) => <a href={item.href}>{item.label}</a>)}
+      <a class="nav-cta" href={blogHref} data-track="header_blog">{s.blog} <span class="arrow" aria-hidden="true">↗</span></a>
+    </nav>
+
+    <div class="tools">
+      <a class="talk-btn" href="#hs-chat-open" data-track="header_talk">{s.talk}</a>
+      <nav class="lang-switch" aria-label={s.language}>
+        {langLinks.map((l) => (
+          <a href={l.href} hreflang={l.code === 'pt-br' ? 'pt-BR' : 'en'} lang={l.code === 'pt-br' ? 'pt-BR' : 'en'} aria-current={l.code === lang ? 'true' : undefined} data-lang-switch={l.code}>{l.label}</a>
+        ))}
+      </nav>
+      <FomPortal lang={lang} />
+      <button class="icon-btn theme-btn" type="button" data-theme-toggle aria-label={s.toggleTheme}>
+        <svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"></path></svg>
+        <svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"></path></svg>
+      </button>
+      <button class="icon-btn burger" type="button" id="navToggle" aria-expanded="false" aria-controls="mobileMenu" aria-label={s.openMenu} data-open-label={s.openMenu} data-close-label={s.closeMenu}>
+        <span class="lines" aria-hidden="true"><span></span><span></span><span></span></span>
+      </button>
+    </div>
+  </div>
+
+  <div class="mobile-menu" id="mobileMenu" hidden>
+    <div class="wrap">
+      {menu.map((item) => (
+        <a class="item" href={item.href}>{item.label}<span class="arrow" aria-hidden="true">→</span></a>
+      ))}
+      <a class="item" href={blogHref} data-track="header_blog">{s.blog}<span class="arrow" aria-hidden="true">↗</span></a>
+      <a class="talk-btn talk-btn--block" href="#hs-chat-open" data-track="header_talk">{s.talk}</a>
+      <div class="row">
+        <nav class="lang-switch" aria-label={s.language}>
+          {langLinks.map((l) => (
+            <a href={l.href} hreflang={l.code === 'pt-br' ? 'pt-BR' : 'en'} lang={l.code === 'pt-br' ? 'pt-BR' : 'en'} aria-current={l.code === lang ? 'true' : undefined} data-lang-switch={l.code}>{l.label}</a>
+          ))}
+        </nav>
+        <FomPortal lang={lang} showLabel />
+        <button class="icon-btn theme-btn" type="button" data-theme-toggle>
+          <svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"></path></svg>
+          <svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"></path></svg>
+          <span>{s.theme}</span>
+        </button>
+      </div>
+    </div>
+  </div>
+</header>
+
+<style>
+  /* Botão "Quero conversar": único elemento do header que não existe no blog */
+  .talk-btn {
+    display: inline-flex; align-items: center; height: 36px; padding: 0 14px; border-radius: 8px;
+    background: #3F04BF; color: #fff; font-size: .85rem; font-weight: 600; text-decoration: none; white-space: nowrap;
+    transition: background .15s;
+  }
+  .talk-btn:hover { background: color-mix(in srgb, #3F04BF 82%, #150140); }
+  .talk-btn--block { display: none; }
+  @media (max-width: 1180px) {
+    .tools > .talk-btn { display: none; }
+  }
+  @media (max-width: 920px) {
+    .talk-btn--block { display: flex; justify-content: center; height: 44px; margin-top: 18px; font-size: 1rem; }
+  }
+</style>
+
+<script>
+  // Menu hambúrguer: mesmo comportamento do blog (abre/fecha, fecha ao clicar fora, Esc, aria-expanded)
+  // e também fecha ao escolher uma âncora, já que aqui o menu leva a seções da própria página.
+  const btn = document.getElementById('navToggle');
+  const menu = document.getElementById('mobileMenu');
+  const header = document.getElementById('siteHeader');
+  if (btn && menu && header) {
+    const setOpen = (open: boolean) => {
+      menu.hidden = !open;
+      btn.setAttribute('aria-expanded', String(open));
+      btn.setAttribute('aria-label', (open ? btn.dataset.closeLabel : btn.dataset.openLabel) ?? '');
+    };
+    btn.addEventListener('click', () => setOpen(menu.hidden));
+    menu.querySelectorAll('a').forEach((a) => a.addEventListener('click', () => setOpen(false)));
+    document.addEventListener('click', (e) => {
+      if (!(e.target as Element).closest('.site-header')) setOpen(false);
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && !menu.hidden) { setOpen(false); btn.focus(); }
+    });
+    matchMedia('(min-width: 921px)').addEventListener('change', (e) => { if (e.matches) setOpen(false); });
+
+    const onScroll = () => header.classList.toggle('is-scrolled', window.scrollY > 0);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+  }
+
+  // Tema claro/escuro: segue o sistema até a pessoa escolher; a escolha fica no localStorage
+  document.querySelectorAll<HTMLButtonElement>('[data-theme-toggle]').forEach((b) =>
+    b.addEventListener('click', () => {
+      const root = document.documentElement;
+      const current = root.dataset.theme ?? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+      const next = current === 'dark' ? 'light' : 'dark';
+      root.dataset.theme = next;
+      try { localStorage.setItem('fb-theme', next); } catch {}
+      (window as any).track?.('theme_toggle', { theme: next });
+    }),
+  );
+
+  document.querySelectorAll<HTMLAnchorElement>('[data-fom-portal]').forEach((a) =>
+    a.addEventListener('click', () => {
+      (window as any).track?.('felipeomatic_click', { from: location.pathname });
+    }),
+  );
+
+  // Troca de idioma mantém a seção em que a pessoa está (os ids das seções são iguais em PT e EN)
+  document.querySelectorAll<HTMLAnchorElement>('[data-lang-switch]').forEach((a) =>
+    a.addEventListener('click', () => {
+      (window as any).track?.('language_switch', { to: a.dataset.langSwitch });
+      if (location.hash && location.hash !== '#hs-chat-open') a.hash = location.hash;
+    }),
+  );
+</script>

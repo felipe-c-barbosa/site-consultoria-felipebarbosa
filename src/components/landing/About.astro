@@ -1,0 +1,45 @@
+---
+import { content } from '../../i18n/content';
+import { icons } from '../../lib/icons';
+import { site } from '../../site.config';
+import type { Lang } from '../../i18n/ui';
+
+export interface Props { lang: Lang }
+const { lang } = Astro.props;
+const c = content[lang].about;
+---
+<section class="section about" id="sobre">
+  <div class="container">
+    <div class="about-inner">
+      <div class="about-photo-wrap">
+        <img src={site.photo} alt={c.photoAlt} class="about-photo" loading="lazy" />
+        <div class="about-badge">
+          <div class="about-badge-num">{c.badgeNum}</div>
+          <div class="about-badge-text" set:html={c.badgeText} />
+        </div>
+      </div>
+
+      <div class="about-content">
+        <span class="section-label">{c.label}</span>
+        <h2 class="section-title">{c.title}</h2>
+        {c.paragraphs.map((p) => <p class="about-text" set:html={p} />)}
+
+        <div class="about-stats">
+          {c.stats.map((stat) => (
+            <div class="about-stat-card">
+              <div class="about-stat-icon">
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true" set:html={icons[stat.icon]} />
+              </div>
+              <div>
+                <div class="about-stat-label">{stat.label}</div>
+                <div class="about-stat-sub" set:html={stat.sub} />
+              </div>
+            </div>
+          ))}
+        </div>
+
+        <a href={site.linkedin} target="_blank" rel="noopener" class="btn btn-primary" data-track="about_linkedin">{c.linkedin}</a>
+      </div>
+    </div>
+  </div>
+</section>
