@@ -1,0 +1,186 @@
+---
+// Últimos 3 posts do blog, carregados no navegador pela função netlify/functions/fetch-feed
+// (que busca o RSS do felipebarbosa.me — /feed.xml em PT, /en/feed.xml em EN). Mesmo fluxo do
+// consultoria.html original: skeleton → cards, ou mensagem com link para o blog se falhar.
+import { content } from '../../i18n/content';
+import { t, type Lang } from '../../i18n/ui';
+import { site } from '../../site.config';
+
+export interface Props { lang: Lang }
+const { lang } = Astro.props;
+const c = content[lang].blog;
+const s = t(lang);
+const blogHref = site.blog[lang];
+---
+<section class="section blog" id="blog">
+  <div class="container">
+    <div class="blog-header">
+      <div>
+        <span class="section-label">{c.label}</span>
+        <h2 class="section-title">{c.title}</h2>
+        <p class="section-subtitle">{c.subtitle}</p>
+      </div>
+      <a href={blogHref} target="_blank" rel="noopener" class="btn btn-primary" data-track="blog_all_posts">{c.all}</a>
+    </div>
+    <div
+      class="blog-grid"
+      id="blogGrid"
+      data-lang={lang}
+      data-blog={blogHref}
+      data-fallback-img={site.fallbackImage}
+      data-months={s.months.join(',')}
+      data-read-more={s.readMore}
+      data-error={s.feedError}
+      data-error-link={s.feedErrorLink}
+    ></div>
+  </div>
+</section>
+
+<script>
+  type Entry = { title: string; link: string; date: string; tag: string; rawDesc: string };
+
+  (async function loadBlogPosts() {
+    const grid = document.getElementById('blogGrid');
+    if (!grid) return;
+    const d = grid.dataset;
+    const MONTHS = (d.months ?? '').split(',');
+    const track = (name: string, params?: Record<string, unknown>) => (window as any).track?.(name, params);
+
+    function skeleton() {
+      return Array(3).fill(`
+        <article class="post-card blog-skeleton">
+          <div class="post-img-placeholder"></div>
+          <div class="post-body">
+            <div class="post-meta">
+              <span class="post-tag skel-block" style="width:72px">&nbsp;</span>
+              <span class="post-date skel-block" style="width:52px">&nbsp;</span>
+            </div>
+            <h3 class="skel-block" style="height:3.2em">&nbsp;</h3>
+            <p class="skel-block" style="height:4em;margin-top:10px">&nbsp;</p>
+          </div>
+        </article>`).join('');
+    }
+
+    function parseDate(str: string) {
+      const date = new Date(str);
+      if (isNaN(date.getTime())) return '';
+      return `${MONTHS[date.getMonth()]} ${date.getFullYear()}`;
+    }
+
+    function firstImgSrc(html: string) {
+      const m = html && html.match(/<img[^>]+src=["']([^"']+)["']/i);
+      return m ? m[1] : null;
+    }
+
+    function stripHtml(html: string) {
+      return html ? html.replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim() : '';
+    }
+
+    function parseEntries(xml: Document): Entry[] {
+      const atomEntries = xml.querySelectorAll('entry');
+      if (atomEntries.length) {
+        return Array.from(atomEntries).slice(0, 3).map((e) => ({
+          title: e.querySelector('title')?.textContent?.trim() || '',
+          link: e.querySelector('link')?.getAttribute('href') || '',
+          date: parseDate(e.querySelector('published, updated')?.textContent || ''),
+          tag: e.querySelector('category')?.getAttribute('term') || 'Blog',
+          rawDesc: e.querySelector('content, summary')?.textContent || '',
+        }));
+      }
+      return Array.from(xml.querySelectorAll('item')).slice(0, 3).map((e) => ({
+        title: e.querySelector('title')?.textContent?.trim() || '',
+        link: e.querySelector('link')?.textContent?.trim() || '',
+        date: parseDate(e.querySelector('pubDate')?.textContent || ''),
+        tag: e.querySelector('category')?.textContent?.trim() || 'Blog',
+        rawDesc: e.querySelector('description')?.textContent || '',
+      }));
+    }
+
+    function isSafeUrl(url: string) {
+      try {
+        const u = new URL(url);
+        return u.protocol === 'https:' || u.protocol === 'http:';
+      } catch {
+        return false;
+      }
+    }
+
+    function el<K extends keyof HTMLElementTagNameMap>(tag: K, className?: string, text?: string) {
+      const node = document.createElement(tag);
+      if (className) node.className = className;
+      if (text !== undefined) node.textContent = text;
+      return node;
+    }
+
+    function link(href: string, className: string | undefined, text: string) {
+      const a = el('a', className, text);
+      a.href = href;
+      a.target = '_blank';
+      a.rel = 'noopener noreferrer';
+      a.addEventListener('click', () => track('blog_post_click', { url: href }));
+      return a;
+    }
+
+    function renderCard({ title, link: url, date, tag, rawDesc }: Entry) {
+      const thumbnail = firstImgSrc(rawDesc);
+      const excerpt = stripHtml(rawDesc).slice(0, 155) + '…';
+      const safeLink = isSafeUrl(url) ? url : '#';
+
+      const article = el('article', 'post-card');
+      const img = el('img', 'post-img');
+      img.src = thumbnail && isSafeUrl(thumbnail) ? thumbnail : d.fallbackImg ?? '';
+      img.alt = title;
+      img.loading = 'lazy';
+      article.appendChild(img);
+
+      const body = el('div', 'post-body');
+      const meta = el('div', 'post-meta');
+      meta.append(el('span', 'post-tag', tag), el('span', 'post-date', date));
+      body.appendChild(meta);
+
+      const h3 = el('h3');
+      h3.appendChild(link(safeLink, undefined, title));
+      body.appendChild(h3);
+      body.appendChild(el('p', undefined, excerpt));
+
+      const readMore = link(safeLink, 'post-read-more', `${d.readMore} `);
+      const arrow = el('span', undefined, '→');
+      arrow.setAttribute('aria-hidden', 'true');
+      readMore.appendChild(arrow);
+      body.appendChild(readMore);
+
+      article.appendChild(body);
+      return article;
+    }
+
+    function renderError() {
+      grid!.innerHTML = '';
+      const article = el('article', 'post-card blog-error');
+      const body = el('div', 'post-body');
+      const p = el('p', undefined, `${d.error} `);
+      const a = el('a', undefined, d.errorLink);
+      a.href = d.blog ?? '/';
+      a.target = '_blank';
+      a.rel = 'noopener';
+      p.appendChild(a);
+      body.appendChild(p);
+      article.appendChild(body);
+      grid!.appendChild(article);
+    }
+
+    grid.innerHTML = skeleton();
+
+    try {
+      const query = d.lang === 'en' ? '?lang=en' : '';
+      const r = await fetch(`/.netlify/functions/fetch-feed${query}`);
+      if (!r.ok) throw new Error('feed fetch failed');
+      const xml = new DOMParser().parseFromString(await r.text(), 'text/xml');
+      const entries = parseEntries(xml);
+      if (!entries.length) throw new Error('empty');
+      grid.innerHTML = '';
+      entries.forEach((entry) => grid.appendChild(renderCard(entry)));
+    } catch {
+      renderError();
+    }
+  })();
+</script>

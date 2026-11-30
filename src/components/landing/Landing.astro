@@ -1,0 +1,76 @@
+---
+// A landing inteira num idioma. pages/index.astro (PT) e pages/en/index.astro (EN) só chamam isto.
+import Base from '../../layouts/Base.astro';
+import Hero from './Hero.astro';
+import About from './About.astro';
+import Services from './Services.astro';
+import Mentorship from './Mentorship.astro';
+import BlogFeed from './BlogFeed.astro';
+import Faq from './Faq.astro';
+import Cta from './Cta.astro';
+import { content } from '../../i18n/content';
+import { homePath, type Lang } from '../../i18n/ui';
+import { site } from '../../site.config';
+
+export interface Props { lang: Lang }
+const { lang } = Astro.props;
+const c = content[lang];
+const j = c.jsonLd;
+const pageUrl = new URL(homePath[lang], site.url).href;
+
+// Mesmos blocos de schema.org do layout Jekyll original (Person, ProfessionalService, FAQPage), por idioma.
+const jsonLd = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'Person',
+    name: site.author,
+    jobTitle: j.jobTitle,
+    description: j.personDescription,
+    url: pageUrl,
+    image: site.logo,
+    worksFor: { '@type': 'Organization', name: 'Nubank' },
+    knowsAbout: j.knowsAbout,
+    sameAs: site.sameAs,
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'ProfessionalService',
+    name: j.serviceName,
+    description: j.serviceDescription,
+    url: pageUrl,
+    inLanguage: lang === 'en' ? 'en' : 'pt-BR',
+    provider: { '@type': 'Person', name: site.author },
+    areaServed: j.areaServed,
+    serviceType: j.serviceType,
+    hasOfferCatalog: {
+      '@type': 'OfferCatalog',
+      name: j.catalogName,
+      itemListElement: j.offers.map((o) => ({ '@type': 'Offer', itemOffered: { '@type': 'Service', name: o.name, description: o.description } })),
+    },
+    contactPoint: { '@type': 'ContactPoint', contactType: j.contactType, url: `${pageUrl}#contato`, availableLanguage: j.availableLanguage },
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: c.faq.items.map((item) => ({ '@type': 'Question', name: item.q, acceptedAnswer: { '@type': 'Answer', text: item.a } })),
+  },
+];
+---
+<Base lang={lang} title={c.meta.title} description={c.meta.description} path={homePath[lang]} ogTitle={c.meta.ogTitle} jsonLd={jsonLd}>
+  <Hero lang={lang} />
+  <About lang={lang} />
+  <Services lang={lang} />
+  <Mentorship lang={lang} />
+  <BlogFeed lang={lang} />
+  <Faq lang={lang} />
+  <Cta lang={lang} />
+</Base>
+
+<script>
+  // Cliques em CTAs marcados com data-track (hero, header, mentoria, LinkedIn, blog) → GA4.
+  // O chat da HubSpot continua abrindo pelo próprio link "#hs-chat-open".
+  document.addEventListener('click', (e) => {
+    const target = (e.target as Element).closest<HTMLElement>('[data-track]');
+    if (target) (window as any).track?.('cta_click', { id: target.dataset.track, lang: document.documentElement.lang });
+  });
+</script>

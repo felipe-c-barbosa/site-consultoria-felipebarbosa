@@ -1,0 +1,24 @@
+---
+import CardGrid from './CardGrid.astro';
+import { content } from '../../i18n/content';
+import type { Lang } from '../../i18n/ui';
+
+export interface Props { lang: Lang }
+const c = content[Astro.props.lang].mentoring;
+---
+<section class="section mentorship" id="mentoria">
+  <div class="mentorship-bg"></div>
+  <div class="mentorship-overlay"></div>
+  <div class="container">
+    <div class="mentorship-header">
+      <span class="section-label">{c.label}</span>
+      <h2 class="section-title"><a href={c.titleHref} target="_blank" rel="noopener noreferrer">{c.title}</a></h2>
+      <p class="section-subtitle">{c.subtitle}</p>
+    </div>
+    <CardGrid items={c.items} class="mentorship-grid" />
+    <div class="mentorship-cta">
+      <p class="mentorship-cta-text">{c.ctaText}</p>
+      <a href="#hs-chat-open" class="btn btn-gold" data-track="mentoring_talk">{c.cta}</a>
+    </div>
+  </div>
+</section>

@@ -1,11 +1,10 @@
-# Jekyll build output
-_site/
-.jekyll-cache/
-.jekyll-metadata
+# Astro
+node_modules/
+dist/
+.astro/
 
-# Bundler
-vendor/
-.bundle/
+# Netlify
+.netlify/
 
 # Sistema operacional
 .DS_Store

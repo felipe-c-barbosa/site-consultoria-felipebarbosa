@@ -1,0 +1,53 @@
+---
+// Tags de SEO (antes geradas pelo jekyll-seo-tag), no mesmo formato do SEO.astro do blog, com hreflang PT/EN.
+import { site } from '../site.config';
+import { homePath, languages, ogLocale, type Lang } from '../i18n/ui';
+import { OG_HEIGHT, OG_WIDTH, ogImageUrl } from '../lib/og';
+
+export interface Props {
+  lang: Lang;
+  title: string; // sem o sufixo " | Felipe Barbosa"
+  description: string;
+  path: string;
+  ogTitle?: string;
+}
+
+const { lang, title, description, path, ogTitle = title } = Astro.props;
+
+const abs = (p: string) => new URL(p, site.url).href;
+const fullTitle = `${title} | ${site.title}`;
+const url = abs(path);
+const ogImage = ogImageUrl(path);
+
+// Netlify define CONTEXT no build. Branch deploys e deploy previews nunca são indexados.
+const ctx = process.env.CONTEXT;
+const isPreview = ctx === 'deploy-preview' || ctx === 'branch-deploy';
+---
+<title>{fullTitle}</title>
+<meta name="description" content={description} />
+<meta name="author" content={site.author} />
+{isPreview && <meta name="robots" content="noindex" />}
+
+<!-- Open Graph / X -->
+<meta property="og:title" content={ogTitle} />
+<meta property="og:site_name" content={`${site.title} | ${title}`} />
+<meta property="og:type" content="website" />
+<meta property="og:description" content={description} />
+<meta property="og:url" content={url} />
+<meta property="og:locale" content={ogLocale[lang]} />
+{languages.filter((l) => l !== lang).map((l) => <meta property="og:locale:alternate" content={ogLocale[l]} />)}
+<meta property="og:image" content={ogImage} />
+<meta property="og:image:width" content={String(OG_WIDTH)} />
+<meta property="og:image:height" content={String(OG_HEIGHT)} />
+<meta property="og:image:alt" content={ogTitle} />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:site" content={`@${site.twitter}`} />
+<meta name="twitter:creator" content={`@${site.twitter}`} />
+<meta name="twitter:title" content={ogTitle} />
+<meta name="twitter:description" content={description} />
+<meta name="twitter:image" content={ogImage} />
+
+<!-- Canonical + idiomas -->
+<link rel="canonical" href={url} />
+{languages.map((l) => <link rel="alternate" hreflang={l === 'pt-br' ? 'pt-BR' : l} href={abs(homePath[l])} />)}
+<link rel="alternate" hreflang="x-default" href={abs(homePath['pt-br'])} />

@@ -1,0 +1,24 @@
+---
+import { content } from '../../i18n/content';
+import type { Lang } from '../../i18n/ui';
+
+export interface Props { lang: Lang }
+const c = content[Astro.props.lang].faq;
+---
+<section class="section faq" id="faq">
+  <div class="container">
+    <div class="services-header">
+      <span class="section-label">{c.label}</span>
+      <h2 class="section-title">{c.title}</h2>
+      <p class="section-subtitle">{c.subtitle}</p>
+    </div>
+    <div class="faq-list">
+      {c.items.map((item) => (
+        <div class="faq-item">
+          <h3>{item.q}</h3>
+          <p>{item.a}</p>
+        </div>
+      ))}
+    </div>
+  </div>
+</section>
