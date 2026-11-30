@@ -2,6 +2,9 @@
 // Últimos 3 posts do blog, carregados no navegador pela função netlify/functions/fetch-feed
 // (que busca o RSS do felipebarbosa.me — /feed.xml em PT, /en/feed.xml em EN). Mesmo fluxo do
 // consultoria.html original: skeleton → cards, ou mensagem com link para o blog se falhar.
+// Imagem de cada card: a imagem de compartilhamento (OG) que o blog gera para o post
+// (felipebarbosa.me/og/<caminho>.png, ver src/lib/og.ts no blog). Se ela não carregar, usa a
+// primeira imagem do post e, por último, a imagem padrão do Cloudinary.
 import { content } from '../../i18n/content';
 import { t, type Lang } from '../../i18n/ui';
 import { site } from '../../site.config';
@@ -72,6 +75,18 @@ const blogHref = site.blog[lang];
       return m ? m[1] : null;
     }
 
+    /** Mesma regra do ogSlug() do blog: "/en/what-is-go-to-market/" → "/og/en/what-is-go-to-market.png". */
+    function blogOgImage(url: string) {
+      try {
+        const u = new URL(url);
+        if (u.hostname !== 'felipebarbosa.me' && u.hostname !== 'www.felipebarbosa.me') return null;
+        const slug = u.pathname.replace(/\.html$/, '').replace(/^\/+|\/+$/g, '');
+        return `https://felipebarbosa.me/og/${slug || 'index'}.png`;
+      } catch {
+        return null;
+      }
+    }
+
     function stripHtml(html: string) {
       return html ? html.replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim() : '';
     }
@@ -128,7 +143,14 @@ const blogHref = site.blog[lang];
 
       const article = el('article', 'post-card');
       const img = el('img', 'post-img');
-      img.src = thumbnail && isSafeUrl(thumbnail) ? thumbnail : d.fallbackImg ?? '';
+      // Ordem de preferência: OG do post → primeira imagem do post → imagem padrão
+      const sources = [isSafeUrl(url) ? blogOgImage(url) : null, thumbnail && isSafeUrl(thumbnail) ? thumbnail : null, d.fallbackImg ?? '']
+        .filter((src, i, all): src is string => !!src && all.indexOf(src) === i);
+      img.addEventListener('error', () => {
+        const next = sources[sources.indexOf(img.src) + 1];
+        if (next) img.src = next;
+      });
+      img.src = sources[0] ?? '';
       img.alt = title;
       img.loading = 'lazy';
       article.appendChild(img);
